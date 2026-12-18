@@ -1,6 +1,7 @@
 import { Copy, Plus, Trash2, Check } from 'lucide-react';
 import type { FarmProfile } from '../types/fga';
 import { compileProfileToFga } from '../utils/fgaCompiler';
+import { ServantAvatar } from './ServantAvatar';
 
 interface ProfilesViewProps {
   profiles: FarmProfile[];
@@ -104,12 +105,7 @@ export function ProfilesView({
                       className="rounded-xl bg-[#0E1525] border border-slate-800/80 p-2 flex flex-col items-center text-center gap-1.5"
                     >
                       <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-800 shrink-0">
-                        <img
-                          src={servant.image}
-                          alt={servant.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
+                        <ServantAvatar src={servant.image} alt={servant.name} />
                       </div>
                       <span className="text-[11px] font-medium text-slate-200 leading-tight line-clamp-1 w-full">
                         {servant.name}

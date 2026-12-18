@@ -3,6 +3,7 @@ import { FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import { BATTLE_BACKDROP_IMAGE } from '../data/presets';
 import type { BattleAction, CardPriorityToken, FarmProfile } from '../types/fga';
 import { CARD_TOKEN_META, describeActionRu, encodeActionToFga } from '../utils/fgaCompiler';
+import { ServantAvatar } from './ServantAvatar';
 
 interface OverlaySimulatorViewProps {
   profile: FarmProfile;
@@ -285,12 +286,7 @@ export function OverlaySimulatorView({ profile }: OverlaySimulatorViewProps) {
                   >
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden bg-slate-800 shrink-0">
-                        <img
-                          src={servant.image}
-                          alt={servant.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
+                        <ServantAvatar src={servant.image} alt={servant.name} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="text-[11px] sm:text-xs font-semibold text-slate-100 truncate">

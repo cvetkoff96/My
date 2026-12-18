@@ -350,6 +350,7 @@ export default function App() {
         {activeTab === 'builder' && (
           <WaveBuilderView
             profile={activeProfile}
+            region={engineSettings.region}
             onUpdateProfile={handleUpdateProfile}
             onOpenSimulator={() => setActiveTab('simulator')}
             onResetProfile={handleResetActiveProfile}
@@ -359,6 +360,7 @@ export default function App() {
         {activeTab === 'support' && (
           <SupportRefillView
             profile={activeProfile}
+            region={engineSettings.region}
             onUpdateProfile={handleUpdateProfile}
           />
         )}

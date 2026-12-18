@@ -11,6 +11,7 @@ import {
   Pencil,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   Trash2,
   Users,
@@ -23,6 +24,7 @@ import type {
   CardPriorityToken,
   CardType,
   FarmProfile,
+  GameRegion,
   MasterSkillSlot,
   NewBattleAction,
   ServantSlotId,
@@ -36,9 +38,12 @@ import {
   encodeActionToFga,
   encodeWaveToFga,
 } from '../utils/fgaCompiler';
+import { AtlasPickerModal } from './AtlasPickerModal';
+import { ServantAvatar } from './ServantAvatar';
 
 interface WaveBuilderViewProps {
   profile: FarmProfile;
+  region: GameRegion;
   onUpdateProfile: (next: FarmProfile) => void;
   onOpenSimulator: () => void;
   onResetProfile: () => void;
@@ -71,6 +76,7 @@ const BRAVE_CHAIN_OPTIONS: { id: BraveChainMode; label: string }[] = [
 
 export function WaveBuilderView({
   profile,
+  region,
   onUpdateProfile,
   onOpenSimulator,
   onResetProfile,
@@ -86,6 +92,7 @@ export function WaveBuilderView({
   const [swapBackSlot, setSwapBackSlot] = useState<BacklineSlot>(4);
   const [showPlugsuitPicker, setShowPlugsuitPicker] = useState(false);
   const [editingSlot, setEditingSlot] = useState<ServantSlotId | null>(null);
+  const [atlasPickerSlot, setAtlasPickerSlot] = useState<ServantSlotId | null>(null);
   const [copied, setCopied] = useState(false);
 
   const activeWave = profile.waves[activeWaveIndex];
@@ -378,12 +385,7 @@ export function WaveBuilderView({
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-800 shrink-0 border border-slate-700/80">
-                          <img
-                            src={servant.image}
-                            alt={servant.name}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                          />
+                          <ServantAvatar src={servant.image} alt={servant.name} />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -398,6 +400,17 @@ export function WaveBuilderView({
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setAtlasPickerSlot(servant.slot)}
+                          aria-label={`Выбрать слугу из базы FGO для слота ${servant.slot}`}
+                          title="Выбрать реального слугу из базы Atlas Academy"
+                          className="min-h-[44px] px-2.5 flex items-center justify-center gap-1.5 rounded-xl border bg-[#0D1322] border-slate-800 text-slate-300 hover:text-[#E5B84B] hover:border-[#E5B84B]/50 transition-colors cursor-pointer text-xs font-medium whitespace-nowrap"
+                        >
+                          <Search className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">База FGO</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => setEditingSlot(isEditing ? null : servant.slot)}
@@ -919,6 +932,25 @@ export function WaveBuilderView({
           </div>
         </div>
       </div>
+
+      <AtlasPickerModal
+        isOpen={atlasPickerSlot !== null}
+        mode="servant"
+        region={region}
+        title={`Выбор слуги для слота ${atlasPickerSlot ?? 1}`}
+        onClose={() => setAtlasPickerSlot(null)}
+        onSelectServant={(detail) => {
+          if (!atlasPickerSlot) return;
+          updateServantSlot(atlasPickerSlot, {
+            name: detail.name,
+            role: `${detail.className} · ${detail.cardType}`,
+            cardType: detail.cardType,
+            image: detail.face || profile.servants[atlasPickerSlot - 1].image,
+            skills: detail.skills,
+            needsTarget: detail.needsTarget,
+          });
+        }}
+      />
     </div>
   );
 }

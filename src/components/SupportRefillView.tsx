@@ -1,9 +1,18 @@
-import { Check, Minus, Plus, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Minus, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { CE_CATALOG, SUPPORT_CATALOG } from '../data/presets';
-import type { AppleType, FarmProfile, SupportSelectionMode } from '../types/fga';
+import type {
+  AppleType,
+  FarmProfile,
+  GameRegion,
+  SupportSelectionMode,
+} from '../types/fga';
+import { AtlasPickerModal } from './AtlasPickerModal';
+import { ServantAvatar } from './ServantAvatar';
 
 interface SupportRefillViewProps {
   profile: FarmProfile;
+  region: GameRegion;
   onUpdateProfile: (next: FarmProfile) => void;
 }
 
@@ -21,8 +30,14 @@ const SELECTION_MODES: { id: SupportSelectionMode; label: string }[] = [
   { id: 'FriendsFirst', label: 'Сначала друзья' },
 ];
 
-export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillViewProps) {
+export function SupportRefillView({
+  profile,
+  region,
+  onUpdateProfile,
+}: SupportRefillViewProps) {
   const { support, refill } = profile;
+  const [pickerMode, setPickerMode] = useState<'servant' | 'equip' | null>(null);
+  const [customIcons, setCustomIcons] = useState<Record<string, string>>({});
 
   const updateSupport = (patch: Partial<FarmProfile['support']>) => {
     onUpdateProfile({
@@ -79,6 +94,13 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
     updateSupport({ maxSkillLevels: next });
   };
 
+  const customSelectedServants = support.preferredServantsList.filter(
+    (name) => !SUPPORT_CATALOG.some((c) => c.name === name)
+  );
+  const customSelectedCes = support.ceList.filter(
+    (name) => !CE_CATALOG.some((c) => c.name === name)
+  );
+
   const totalApNeeded = refill.maxRuns * refill.apPerRun;
   const estimatedApples =
     refill.appleType === 'None'
@@ -98,7 +120,7 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
           Саппорт, фильтры навыков и авто-яблоки
         </h1>
         <p className="text-sm text-slate-400">
-          Множественный приоритет друзей и CE, проверка уровней 10/10/10 и безопасные лимиты AP
+          Выбор любых слуг и CE из базы Atlas Academy, проверка 10/10/10 и лимиты AP
         </p>
       </div>
 
@@ -106,7 +128,7 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
         {/* Left: Support & CE Selection */}
         <div className="lg:col-span-7 space-y-6">
           <section className="rounded-2xl bg-[#131B2E] border border-slate-800 p-5 space-y-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-slate-100">
                   Приоритет саппорта (можно выбрать несколько)
@@ -115,7 +137,14 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
                   Основной: {support.preferredServantsList.join(' -> ')}
                 </p>
               </div>
-              <span className="text-xs text-slate-400 shrink-0">Класс: {support.preferredClass}</span>
+              <button
+                type="button"
+                onClick={() => setPickerMode('servant')}
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#1D2842] hover:bg-[#273659] text-xs font-medium text-[#E5B84B] inline-flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Найти в базе FGO</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -134,12 +163,7 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
                     }`}
                   >
                     <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-800 shrink-0">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                      <ServantAvatar src={item.image} alt={item.name} />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -155,6 +179,41 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
                       <div className="text-xs text-slate-400 truncate mt-0.5">{item.note}</div>
                     </div>
                   </button>
+                );
+              })}
+
+              {customSelectedServants.map((name) => {
+                const priorityIdx = support.preferredServantsList.indexOf(name);
+                return (
+                  <div
+                    key={name}
+                    className="min-h-[68px] p-3 rounded-xl border bg-[#1A2642] border-[#E5B84B] flex items-center gap-3"
+                  >
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-800 shrink-0">
+                      <ServantAvatar src={customIcons[name] ?? ''} alt={name} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-100 truncate">
+                          {name}
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-[#E5B84B] shrink-0">
+                          #{priorityIdx + 1}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-400">Из базы Atlas Academy</div>
+                    </div>
+                    {support.preferredServantsList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleSupportServant(name, support.preferredClass)}
+                        aria-label={`Удалить ${name}`}
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -208,7 +267,7 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
             </div>
 
             <div className="pt-2 space-y-3 border-t border-slate-800/80">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-100">
                     Требуемая Craft Essence (CE)
@@ -217,17 +276,27 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
                     Выбрано: {support.ceList.join(' -> ')}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => updateSupport({ mlbRequired: !support.mlbRequired })}
-                  className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer shrink-0 ${
-                    support.mlbRequired
-                      ? 'bg-[#1D2A4A] border-[#E5B84B] text-[#E5B84B]'
-                      : 'bg-[#0D1322] border-slate-800 text-slate-400'
-                  }`}
-                >
-                  {support.mlbRequired ? 'Только MLB (макс. лимит)' : 'Любая копия CE'}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPickerMode('equip')}
+                    className="min-h-[40px] px-3 rounded-lg bg-[#1D2842] hover:bg-[#273659] text-xs font-medium text-[#E5B84B] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>Найти CE</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateSupport({ mlbRequired: !support.mlbRequired })}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                      support.mlbRequired
+                        ? 'bg-[#1D2A4A] border-[#E5B84B] text-[#E5B84B]'
+                        : 'bg-[#0D1322] border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {support.mlbRequired ? 'Только MLB' : 'Любая копия CE'}
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -253,6 +322,33 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
                     </button>
                   );
                 })}
+
+                {customSelectedCes.map((ceName) => (
+                  <div
+                    key={ceName}
+                    className="min-h-[48px] px-3 py-2 rounded-xl border bg-[#1A2642] border-[#E5B84B] flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-md overflow-hidden bg-slate-800 shrink-0">
+                        <ServantAvatar src={customIcons[ceName] ?? ''} alt={ceName} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-100 truncate">{ceName}</div>
+                        <div className="text-[11px] text-slate-400">Из базы FGO</div>
+                      </div>
+                    </div>
+                    {support.ceList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleCeItem(ceName)}
+                        aria-label={`Удалить ${ceName}`}
+                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-400 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -478,6 +574,37 @@ export function SupportRefillView({ profile, onUpdateProfile }: SupportRefillVie
           </section>
         </div>
       </div>
+
+      <AtlasPickerModal
+        isOpen={pickerMode !== null}
+        mode={pickerMode ?? 'servant'}
+        region={region}
+        title={
+          pickerMode === 'equip'
+            ? 'Выбор Craft Essence из базы FGO'
+            : 'Выбор саппорта из базы FGO'
+        }
+        onClose={() => setPickerMode(null)}
+        onSelectServant={(detail) => {
+          setCustomIcons((prev) => ({ ...prev, [detail.name]: detail.face }));
+          if (!support.preferredServantsList.includes(detail.name)) {
+            updateSupport({
+              preferredServantsList: [...support.preferredServantsList, detail.name],
+              preferredServant: detail.name,
+              preferredClass: detail.className,
+            });
+          }
+        }}
+        onSelectEquip={(equip) => {
+          setCustomIcons((prev) => ({ ...prev, [equip.name]: equip.face }));
+          if (!support.ceList.includes(equip.name)) {
+            updateSupport({
+              ceList: [...support.ceList, equip.name],
+              ceName: equip.name,
+            });
+          }
+        }}
+      />
     </div>
   );
 }
